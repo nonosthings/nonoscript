@@ -1,0 +1,25 @@
+nonoscript: 1
+# have fun exploring and modifying, friend - Noah :)
+
+[widget]
+name: Watch Weather
+size: watch-corner
+background: solid #000000
+
+[weather]
+id: b1
+size: 14
+color: #FFFFFF
+display: icon
+
+[time]
+id: b2
+size: 14
+color: #FFFFFF
+
+[watch]
+layout: corner-gauge
+source: b2
+source-span: hour
+hide-source: yes
+slots: yes

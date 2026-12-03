@@ -1,0 +1,19 @@
+nonoscript: 1
+# have fun exploring and modifying, friend - Noah :)
+
+[widget]
+name: Flight Countdown
+size: live-activity
+background: solid #000000
+
+[countdown]
+x: 50
+y: 50
+size: 24
+color: #FFFFFF
+date: 2026-12-25 18:00
+label: Departure
+
+[live-activity]
+leading: symbol airplane #0A84FF
+trailing: countdown 2026-12-25 18:00 #FFFFFF

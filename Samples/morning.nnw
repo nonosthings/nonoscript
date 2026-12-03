@@ -1,0 +1,32 @@
+nonoscript: 1
+# have fun exploring and modifying, friend - Noah :)
+
+[widget]
+name: Morning
+size: medium
+background: linear #1C1C3A #3A2D6B
+
+[time]
+id: b1
+x: 30
+y: 40
+size: 44
+color: #FFFFFF
+font: rounded
+period: none
+
+[weather]
+x: 75
+y: 40
+display: detailed
+color: #FFFFFF
+
+[music]
+x: 50
+y: 80
+waveform: block-color
+lyrics-button: no
+
+[rule]
+when: after 21:00
+do: change-color b1 #FF9F0A

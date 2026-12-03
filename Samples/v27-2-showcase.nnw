@@ -1,0 +1,64 @@
+nonoscript: 1
+# have fun exploring and modifying, friend - Noah :)
+
+[widget]
+name: "Solar Desk: 27.2"
+note: """
+Showcases WidgetBlocks v27.2 blocks
+and typography features.
+"""
+size: large
+background: solar
+
+[world-clocks]
+x: 30
+y: 22
+color: #FFFFFF
+zones: America/New_York, Europe/London, Asia/Tokyo
+format: 24h
+
+[small-calendar]
+x: 75
+y: 25
+color: #FFFFFF
+
+[daily-content]
+x: 50
+y: 52
+color: #FFFFFF
+kind: word
+letter-spacing: 0.08
+
+[location]
+x: 24
+y: 78
+color: #FFFFFF
+curve: corner bottom-leading
+
+[variable]
+x: 72
+y: 78
+color: #FFFFFF
+font: "system:AvenirNext-DemiBold"
+curve: arc-up 0.75
+name: water
+text: 0
+label: Glasses
+
+[community]
+x: 50
+y: 90
+color: #FFFFFF
+block: customTicker
+prop: symbol AAPL
+prop: title "Market Watch"
+
+[photo]
+x: 86
+y: 86
+size: 40
+image: pixel
+
+[asset pixel png]
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmM
+IQAAAABJRU5ErkJggg==

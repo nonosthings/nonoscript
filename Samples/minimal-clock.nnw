@@ -1,0 +1,9 @@
+nonoscript: 1
+# have fun exploring and modifying, friend - Noah :)
+
+[widget]
+name: Morning
+
+[time]
+y: 40
+size: 50
