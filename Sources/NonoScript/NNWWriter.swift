@@ -382,6 +382,9 @@ public enum NNWWriter {
             if !block.locationShowsRegion {
                 lines.append("show-region: no")
             }
+
+        case .homeKit:
+            break
         }
 
         return lines

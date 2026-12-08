@@ -37,6 +37,12 @@ public enum NNWReader {
                 widget = try parseWidget(section)
 
             case "rule":
+                if rules.count >= NonoScriptLimits.maxRuleCount {
+                    throw NonoScriptError.tooManyRules(
+                        count: rules.count + 1,
+                        limit: NonoScriptLimits.maxRuleCount
+                    )
+                }
                 rules.append(try parseRule(section))
 
             case "live-activity":
@@ -56,6 +62,12 @@ public enum NNWReader {
 
             default:
                 if let kind = NNWBlockKind(rawValue: section.name) {
+                    if blocks.count >= NonoScriptLimits.maxBlockCount {
+                        throw NonoScriptError.tooManyBlocks(
+                            count: blocks.count + 1,
+                            limit: NonoScriptLimits.maxBlockCount
+                        )
+                    }
                     blocks.append(try parseBlock(kind: kind, section: section))
                 } else {
                     unsupportedNames.append(section.name)
@@ -643,7 +655,13 @@ public enum NNWReader {
             throw NonoScriptError.invalidAssetHeader(line: section.line, content: "[\(header)]")
         }
         let name = section.arguments[0]
-        guard !name.isEmpty else {
+        guard !name.isEmpty,
+              name.count <= 128,
+              !name.contains("/"),
+              !name.contains("\\"),
+              !name.contains(".."),
+              !name.contains("\0")
+        else {
             let header = ([section.name] + section.arguments).joined(separator: " ")
             throw NonoScriptError.invalidAssetHeader(line: section.line, content: "[\(header)]")
         }

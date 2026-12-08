@@ -15,6 +15,10 @@ public enum NonoScriptLimits {
     public static let maxFileBytes: Int = 50 * 1024 * 1024
     /// Maximum number of `[asset]` sections in a single file.
     public static let maxAssetCount: Int = 24
+    /// Maximum number of block sections in a single `.nnw` file.
+    public static let maxBlockCount: Int = 200
+    /// Maximum number of `[rule]` sections in a single `.nnw` file.
+    public static let maxRuleCount: Int = 100
     /// Maximum decoded byte size of a single `[asset]` payload (10 MB).
     public static let maxAssetBytes: Int = 10 * 1024 * 1024
     /// Line wrap width for base64 asset payloads written by serializers.
@@ -36,6 +40,8 @@ public enum NonoScriptError: Error, Equatable, Sendable, LocalizedError {
     case invalidAssetHeader(line: Int, content: String)
     case invalidAssetBase64(name: String)
     case tooManyAssets(count: Int, limit: Int)
+    case tooManyBlocks(count: Int, limit: Int)
+    case tooManyRules(count: Int, limit: Int)
     case assetTooLarge(name: String, byteCount: Int, limit: Int)
     case missingTitleOrArtist
     case invalidMoodSection(line: Int, content: String)
@@ -69,6 +75,10 @@ public enum NonoScriptError: Error, Equatable, Sendable, LocalizedError {
             "Asset `\(name)` contains invalid base64 data."
         case let .tooManyAssets(count, limit):
             "Document contains \(count) assets, exceeding the limit of \(limit)."
+        case let .tooManyBlocks(count, limit):
+            "Document contains \(count) blocks, exceeding the limit of \(limit)."
+        case let .tooManyRules(count, limit):
+            "Document contains \(count) rules, exceeding the limit of \(limit)."
         case let .assetTooLarge(name, byteCount, limit):
             "Asset `\(name)` (\(byteCount) bytes) exceeds the limit of \(limit) bytes."
         case .missingTitleOrArtist:

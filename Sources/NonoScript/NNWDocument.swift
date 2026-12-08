@@ -155,6 +155,7 @@ public enum NNWBlockKind: String, CaseIterable, Hashable, Codable, Sendable {
     case dailyContent = "daily-content"
     case worldClocks = "world-clocks"
     case location = "location"
+    case homeKit = "homekit"
 
     /// Whether this block uses `photoSize` (`24...320`) rather than `fontSize` (`8...96`).
     public var usesGraphicSize: Bool {
@@ -177,7 +178,7 @@ public enum NNWBlockKind: String, CaseIterable, Hashable, Codable, Sendable {
         case .smallCalendar:
             10
         case .calendar, .reminders, .battery, .health, .music, .community, .rss,
-             .musicSuggestions, .dailyContent, .worldClocks:
+             .musicSuggestions, .dailyContent, .worldClocks, .homeKit:
             14
         case .time, .date, .note, .countdown, .link, .app, .weather, .variable, .location:
             18

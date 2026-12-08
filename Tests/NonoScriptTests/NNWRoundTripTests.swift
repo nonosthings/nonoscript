@@ -112,6 +112,8 @@ struct NNWRoundTripTests {
                 block.timePeriod = .letter
             case .location:
                 block.locationShowsRegion = false
+            case .homeKit:
+                break
             }
 
             blocks.append(block)
