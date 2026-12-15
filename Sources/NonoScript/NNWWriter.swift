@@ -121,6 +121,8 @@ public enum NNWWriter {
             "angular \(first.hexString) \(second.hexString)"
         case .photo:
             "photo"
+        case .weather:
+            "weather"
         case .solar:
             "solar"
         }
@@ -179,6 +181,14 @@ public enum NNWWriter {
             lines.append("glow: \(NonoScriptSyntax.formatNumber(radius)) \(glow.color.hexString)")
         }
 
+        if block.kind == .time || block.kind == .worldClocks {
+            if let value = block.dialColor { lines.append("dial-color: \(value.hexString)") }
+            if let value = block.markersColor { lines.append("marker-color: \(value.hexString)") }
+            if let value = block.hourHandColor { lines.append("hour-color: \(value.hexString)") }
+            if let value = block.minuteHandColor { lines.append("minute-color: \(value.hexString)") }
+            if let value = block.secondHandColor { lines.append("second-color: \(value.hexString)") }
+        }
+
         // Kind-specific keys (§3.3) — only keys belonging to this kind.
         switch block.kind {
         case .time:
@@ -187,6 +197,15 @@ public enum NNWWriter {
             }
             if block.timePeriod != .standard {
                 lines.append("period: \(block.timePeriod.rawValue)")
+            }
+            if block.timeIsAnalog {
+                lines.append("analog: yes")
+            }
+            if block.timeShowsSeconds {
+                lines.append("seconds: yes")
+            }
+            if block.analogFace != .outline {
+                lines.append("face: \(block.analogFace.rawValue)")
             }
             if block.timeIsStacked {
                 lines.append("stacked: yes")
@@ -209,6 +228,9 @@ public enum NNWWriter {
             }
 
         case .photo:
+            if block.imagePlayground {
+                lines.append("image-playground: yes")
+            }
             if let image = block.image, !image.isEmpty {
                 lines.append("image: \(NonoScriptSyntax.encodeText(image, allowMultiline: false))")
             }
@@ -277,8 +299,11 @@ public enum NNWWriter {
             if block.healthDisplay != .compact {
                 lines.append("display: \(block.healthDisplay.rawValue)")
             }
+            if !block.healthMetrics.isEmpty {
+                lines.append("metrics: \(block.healthMetrics.prefix(4).map(\.rawValue).joined(separator: ", "))")
+            }
 
-        case .weather:
+        case .weather, .sunTimes:
             if block.weatherDisplay != .compact {
                 lines.append("display: \(block.weatherDisplay.rawValue)")
             }
@@ -319,6 +344,7 @@ public enum NNWWriter {
             if block.musicFormatBadge {
                 lines.append("format-badge: yes")
             }
+            if block.musicRemote { lines.append("remote: yes") }
             if !block.musicLyricsButton {
                 lines.append("lyrics-button: no")
             }
@@ -377,6 +403,15 @@ public enum NNWWriter {
             if block.timePeriod != .standard {
                 lines.append("period: \(block.timePeriod.rawValue)")
             }
+            if block.worldClocksShowFaces {
+                lines.append("faces: yes")
+            }
+            if block.timeShowsSeconds {
+                lines.append("seconds: yes")
+            }
+            if block.analogFace != .outline {
+                lines.append("face: \(block.analogFace.rawValue)")
+            }
 
         case .location:
             if !block.locationShowsRegion {
@@ -385,6 +420,29 @@ public enum NNWWriter {
 
         case .homeKit:
             break
+
+        case .contact:
+            if block.contactAction != .message {
+                lines.append("action: \(block.contactAction.rawValue)")
+            }
+
+        case .symbol:
+            let name = NNWBlock.sanitizedSymbolName(block.symbolName)
+            if name != NNWBlock.defaultSymbolName {
+                lines.append("symbol: \(NonoScriptSyntax.encodeText(name, allowMultiline: false))")
+            }
+            if block.symbolWeight != .regular {
+                lines.append("weight: \(block.symbolWeight.rawValue)")
+            }
+            switch block.symbolRendering {
+            case .monochrome:
+                break
+            case .palette:
+                let secondary = block.symbolSecondary ?? block.color
+                lines.append("rendering: palette \(secondary.hexString)")
+            case .hierarchical, .multicolor:
+                lines.append("rendering: \(block.symbolRendering.rawValue)")
+            }
         }
 
         return lines

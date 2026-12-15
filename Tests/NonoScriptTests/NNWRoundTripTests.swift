@@ -4,6 +4,24 @@ import Testing
 
 @Suite("NNW Round-Trip & Spec Compliance")
 struct NNWRoundTripTests {
+    @Test("Image Playground preserves its editor with or without an image")
+    func imagePlaygroundPhotos() throws {
+        for asset in [nil, "art"] as [String?] {
+            var block = NNWBlock(kind: .photo, image: asset)
+            let plain = try NNWWriter.write(NNWDocument(blocks: [block]))
+            #expect(!plain.contains("image-playground"))
+            #expect(try NNWReader.parse(plain).document.blocks.first?.imagePlayground == false)
+
+            block.imagePlayground = true
+            let text = try NNWWriter.write(NNWDocument(blocks: [block]))
+            #expect(text.contains("[photo]"))
+            #expect(text.contains("image-playground: yes"))
+            let restored = try #require(NNWReader.parse(text).document.blocks.first)
+            #expect(restored.imagePlayground)
+            #expect(restored.image == asset)
+        }
+    }
+
     @Test("Every block kind round-trips with per-kind default sizes and kind-specific properties")
     func allBlockKindsRoundTrip() throws {
         var blocks: [NNWBlock] = []
@@ -34,6 +52,14 @@ struct NNWRoundTripTests {
                 block.timeFormat = .twentyFourHour
                 block.timePeriod = .none
                 block.timeIsStacked = true
+                block.timeIsAnalog = true
+                block.timeShowsSeconds = true
+                block.analogFace = .numbers
+                block.dialColor = .black
+                block.markersColor = .white
+                block.hourHandColor = .blueAccent
+                block.minuteHandColor = .white
+                block.secondHandColor = .black
                 block.timeZone = "Europe/Paris"
             case .date:
                 block.dateFormat = .monthDay
@@ -72,8 +98,8 @@ struct NNWRoundTripTests {
             case .health:
                 block.healthMetric = .activeEnergy
                 block.healthDisplay = .stacked
-            case .weather:
-                block.weatherDisplay = .detailed
+            case .weather, .sunTimes:
+                block.weatherDisplay = kind == .weather ? .detailed : .sunset
                 block.weatherProvider = .weatherKit
                 block.temperatureUnit = .celsius
                 block.weatherPlace = NNWWeatherPlace(name: "San Francisco", latitude: 37.7749, longitude: -122.4194)
@@ -86,6 +112,7 @@ struct NNWRoundTripTests {
                 block.musicExplicitBadge = .full
                 block.musicControls = false
                 block.musicFormatBadge = true
+                block.musicRemote = true
                 block.musicLyricsButton = false
                 block.musicSyncBackground = true
             case .musicSuggestions:
@@ -110,10 +137,21 @@ struct NNWRoundTripTests {
                 block.worldClockZones = ["America/New_York", "Europe/London", "Asia/Tokyo"]
                 block.timeFormat = .twelveHour
                 block.timePeriod = .letter
+                block.worldClocksShowFaces = true
+                block.timeShowsSeconds = true
+                block.analogFace = .cardinal
+                block.hourHandColor = .white
             case .location:
                 block.locationShowsRegion = false
             case .homeKit:
                 break
+            case .contact:
+                block.contactAction = .call
+            case .symbol:
+                block.symbolName = "heart.circle.fill"
+                block.symbolWeight = .bold
+                block.symbolRendering = .palette
+                block.symbolSecondary = NonoScriptColor(red: 255, green: 45, blue: 85)
             }
 
             blocks.append(block)
@@ -212,6 +250,7 @@ struct NNWRoundTripTests {
             .angular(NonoScriptColor(red: 255, green: 159, blue: 10), NonoScriptColor(red: 48, green: 209, blue: 88)),
             .photo,
             .solar,
+            .weather,
         ]
         for bg in backgrounds {
             let doc = NNWDocument(widget: NNWWidget(background: bg))
@@ -296,6 +335,52 @@ struct NNWRoundTripTests {
                 #expect(parsed.blocks[0].healthMetric == metric)
                 #expect(parsed.blocks[0].healthDisplay == display)
             }
+        }
+        do {
+            var block = NNWBlock(kind: .health)
+            block.healthDisplay = .list
+            block.healthMetrics = [.heartRate, .sleep, .water, .stand]
+            let parsed = try NNWReader.parse(try NNWWriter.write(NNWDocument(blocks: [block]))).document
+            #expect(parsed.blocks[0].healthMetrics == [.heartRate, .sleep, .water, .stand])
+        }
+        for action in NNWContactAction.allCases {
+            var block = NNWBlock(kind: .contact)
+            block.contactAction = action
+            let parsed = try NNWReader.parse(try NNWWriter.write(NNWDocument(blocks: [block]))).document
+            #expect(parsed.blocks[0].kind == .contact)
+            #expect(parsed.blocks[0].contactAction == action)
+        }
+        for weight in NNWSymbolWeight.allCases {
+            for rendering in NNWSymbolRendering.allCases {
+                var block = NNWBlock(kind: .symbol)
+                block.symbolName = "cloud.sun.rain.fill"
+                block.symbolWeight = weight
+                block.symbolRendering = rendering
+                block.symbolSecondary = rendering == .palette ? NonoScriptColor(red: 0, green: 122, blue: 255) : nil
+                let parsed = try NNWReader.parse(try NNWWriter.write(NNWDocument(blocks: [block]))).document
+                #expect(parsed.blocks[0] == block)
+            }
+        }
+        do {
+            // Not a symbol name: falls back to the default instead of keeping arbitrary text.
+            let plain = try NNWWriter.write(NNWDocument(blocks: [NNWBlock(kind: .symbol)]))
+            let text = plain.replacingOccurrences(of: "[symbol]", with: "[symbol]\nsymbol: \"rm -rf /\"\nsize: 500")
+            let parsed = try NNWReader.parse(text).document
+            #expect(parsed.blocks[0].symbolName == NNWBlock.defaultSymbolName)
+            #expect(parsed.blocks[0].size <= 320)
+            let defaults = try NNWReader.parse(plain).document.blocks[0]
+            #expect(defaults.size == 64)
+            #expect(defaults.symbolRendering == .monochrome)
+        }
+        for display in [NNWWeatherDisplay.compact, .sunrise, .sunset] {
+            var block = NNWBlock(kind: .sunTimes)
+            block.weatherDisplay = display
+            block.weatherProvider = .weatherKit
+            block.weatherPlace = NNWWeatherPlace(name: "Tokyo", latitude: 35.68, longitude: 139.69)
+            let document = NNWDocument(widget: NNWWidget(background: .weather), blocks: [block])
+            let parsed = try NNWReader.parse(try NNWWriter.write(document)).document
+            #expect(parsed.widget.background == .weather)
+            #expect(parsed.blocks.first == block)
         }
         for display in NNWWeatherDisplay.allCases {
             for provider in NNWWeatherProvider.allCases {

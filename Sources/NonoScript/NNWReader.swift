@@ -149,6 +149,8 @@ public enum NNWReader {
             return .angular(first, second)
         case "photo":
             return .photo
+        case "weather":
+            return .weather
         case "solar":
             return .solar
         default:
@@ -248,6 +250,26 @@ public enum NNWReader {
             case "period":
                 let val = try NonoScriptSyntax.decodeText(prop).lowercased()
                 block.timePeriod = NNWTimePeriod(rawValue: val) ?? .standard
+            case "analog":
+                if let flag = NonoScriptSyntax.parseBool(prop.rawValue) {
+                    block.timeIsAnalog = flag
+                }
+            case "seconds":
+                if let flag = NonoScriptSyntax.parseBool(prop.rawValue) {
+                    block.timeShowsSeconds = flag
+                }
+            case "dial-color": block.dialColor = NonoScriptColor(hex: prop.rawValue)
+            case "marker-color": block.markersColor = NonoScriptColor(hex: prop.rawValue)
+            case "hour-color": block.hourHandColor = NonoScriptColor(hex: prop.rawValue)
+            case "minute-color": block.minuteHandColor = NonoScriptColor(hex: prop.rawValue)
+            case "second-color": block.secondHandColor = NonoScriptColor(hex: prop.rawValue)
+            case "face":
+                let face = try NonoScriptSyntax.decodeText(prop).lowercased()
+                block.analogFace = NNWAnalogFace(rawValue: face) ?? .outline
+            case "faces":
+                if let flag = NonoScriptSyntax.parseBool(prop.rawValue) {
+                    block.worldClocksShowFaces = flag
+                }
             case "stacked":
                 if let flag = NonoScriptSyntax.parseBool(prop.rawValue) {
                     block.timeIsStacked = flag
@@ -262,6 +284,8 @@ public enum NNWReader {
                     .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                     .filter { !$0.isEmpty }
                 block.worldClockZones = Array(zones.prefix(4))
+            case "image-playground" where kind == .photo:
+                block.imagePlayground = NonoScriptSyntax.parseBool(prop.rawValue) ?? false
             case "image":
                 let val = try NonoScriptSyntax.decodeText(prop)
                 block.image = val.isEmpty ? nil : val
@@ -315,7 +339,7 @@ public enum NNWReader {
                     block.batteryDisplay = NNWBatteryDisplay(rawValue: val) ?? .compact
                 case .health:
                     block.healthDisplay = NNWHealthDisplay(rawValue: val) ?? .compact
-                case .weather:
+                case .weather, .sunTimes:
                     block.weatherDisplay = NNWWeatherDisplay(rawValue: val) ?? .compact
                 default:
                     // Keep harmlessly on non-matching kinds if someone wrote a valid mode.
@@ -324,6 +348,27 @@ public enum NNWReader {
             case "metric":
                 let val = try NonoScriptSyntax.decodeText(prop).lowercased()
                 block.healthMetric = NNWHealthMetric(rawValue: val) ?? .steps
+            case "action":
+                let val = try NonoScriptSyntax.decodeText(prop).lowercased()
+                block.contactAction = NNWContactAction(rawValue: val) ?? .message
+            case "symbol":
+                block.symbolName = NNWBlock.sanitizedSymbolName(try NonoScriptSyntax.decodeText(prop))
+            case "weight":
+                let val = try NonoScriptSyntax.decodeText(prop).lowercased()
+                block.symbolWeight = NNWSymbolWeight(rawValue: val) ?? .regular
+            case "rendering":
+                let tokens = try NonoScriptSyntax.tokenizeValue(prop.rawValue, line: prop.line)
+                let mode = tokens.first.map { NNWSymbolRendering(rawValue: $0.text.lowercased()) } ?? nil
+                block.symbolRendering = mode ?? .monochrome
+                block.symbolSecondary = mode == .palette && tokens.count >= 2
+                    ? NonoScriptColor(hex: tokens[1].text)
+                    : nil
+            case "metrics":
+                let decoded = try NonoScriptSyntax.decodeText(prop).lowercased()
+                let metrics = decoded
+                    .split(separator: ",")
+                    .compactMap { NNWHealthMetric(rawValue: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                block.healthMetrics = Array(metrics.prefix(4))
             case "provider":
                 let val = try NonoScriptSyntax.decodeText(prop).lowercased()
                 block.weatherProvider = NNWWeatherProvider(rawValue: val) ?? .default
@@ -357,6 +402,10 @@ public enum NNWReader {
             case "format-badge":
                 if let flag = NonoScriptSyntax.parseBool(prop.rawValue) {
                     block.musicFormatBadge = flag
+                }
+            case "remote":
+                if let flag = NonoScriptSyntax.parseBool(prop.rawValue) {
+                    block.musicRemote = flag
                 }
             case "lyrics-button":
                 if let flag = NonoScriptSyntax.parseBool(prop.rawValue) {

@@ -113,6 +113,7 @@ public enum NNWBackground: Equatable, Hashable, Sendable {
     case angular(NonoScriptColor, NonoScriptColor)
     case photo
     case solar
+    case weather
 
     public static let `default`: NNWBackground = .solid(.white)
 }
@@ -130,7 +131,7 @@ public struct NNWShuffle: Equatable, Hashable, Sendable {
 
 // MARK: - Block Section
 
-/// All 23 block kinds defined by NonoScript v1 (WidgetBlocks v27.2).
+/// All 26 block kinds defined by NonoScript v1.
 public enum NNWBlockKind: String, CaseIterable, Hashable, Codable, Sendable {
     case time = "time"
     case date = "date"
@@ -147,6 +148,7 @@ public enum NNWBlockKind: String, CaseIterable, Hashable, Codable, Sendable {
     case battery = "battery"
     case health = "health"
     case weather = "weather"
+    case sunTimes = "sun-times"
     case music = "music"
     case musicSuggestions = "music-suggestions"
     case rss = "rss"
@@ -156,11 +158,15 @@ public enum NNWBlockKind: String, CaseIterable, Hashable, Codable, Sendable {
     case worldClocks = "world-clocks"
     case location = "location"
     case homeKit = "homekit"
+    /// One person to message or call. Names and numbers are never written, so a shared file can't carry them.
+    case contact = "contact"
+    /// One SF Symbol, drawn at `size` points (24–320) in `color`.
+    case symbol = "symbol"
 
     /// Whether this block uses `photoSize` (`24...320`) rather than `fontSize` (`8...96`).
     public var usesGraphicSize: Bool {
         switch self {
-        case .photo, .draw, .shape: true
+        case .photo, .draw, .shape, .symbol: true
         default: false
         }
     }
@@ -175,12 +181,14 @@ public enum NNWBlockKind: String, CaseIterable, Hashable, Codable, Sendable {
         switch self {
         case .photo, .draw, .shape:
             96
+        case .symbol:
+            64
         case .smallCalendar:
             10
         case .calendar, .reminders, .battery, .health, .music, .community, .rss,
-             .musicSuggestions, .dailyContent, .worldClocks, .homeKit:
+             .musicSuggestions, .dailyContent, .worldClocks, .homeKit, .contact:
             14
-        case .time, .date, .note, .countdown, .link, .app, .weather, .variable, .location:
+        case .time, .date, .note, .countdown, .link, .app, .weather, .sunTimes, .variable, .location:
             18
         }
     }
@@ -302,6 +310,14 @@ public enum NNWTimeFormat: String, CaseIterable, Hashable, Codable, Sendable {
     case twentyFourHour = "24h"
 }
 
+/// Analog dial for `[time]` (`face:`) and world-clock faces.
+public enum NNWAnalogFace: String, CaseIterable, Hashable, Codable, Sendable {
+    case outline
+    case numbers
+    case ticks
+    case cardinal
+}
+
 /// AM/PM suffix style for `[time]` and `[world-clocks]`.
 public enum NNWTimePeriod: String, CaseIterable, Hashable, Codable, Sendable {
     case standard = "standard"
@@ -356,6 +372,41 @@ public enum NNWHealthMetric: String, CaseIterable, Hashable, Codable, Sendable {
     case steps = "steps"
     case activeEnergy = "active-energy"
     case distance = "distance"
+    case flightsClimbed = "flights"
+    case exercise = "exercise"
+    case stand = "stand"
+    case heartRate = "heart-rate"
+    case restingHeartRate = "resting-heart-rate"
+    case sleep = "sleep"
+    case water = "water"
+    case mindful = "mindful"
+}
+
+/// What tapping a `[contact]` block does.
+public enum NNWContactAction: String, CaseIterable, Hashable, Codable, Sendable {
+    case message = "message"
+    case call = "call"
+}
+
+/// Stroke weight of a `[symbol]`.
+public enum NNWSymbolWeight: String, CaseIterable, Hashable, Codable, Sendable {
+    case ultralight = "ultralight"
+    case thin = "thin"
+    case light = "light"
+    case regular = "regular"
+    case medium = "medium"
+    case semibold = "semibold"
+    case bold = "bold"
+    case heavy = "heavy"
+    case black = "black"
+}
+
+/// How a `[symbol]` uses color. `palette` takes a second color (`rendering: palette #RRGGBB`).
+public enum NNWSymbolRendering: String, CaseIterable, Hashable, Codable, Sendable {
+    case monochrome = "monochrome"
+    case hierarchical = "hierarchical"
+    case palette = "palette"
+    case multicolor = "multicolor"
 }
 
 /// Display style for `[health]`.
@@ -363,6 +414,7 @@ public enum NNWHealthDisplay: String, CaseIterable, Hashable, Codable, Sendable 
     case compact = "compact"
     case stacked = "stacked"
     case number = "number"
+    case list = "list"
 }
 
 /// Display mode for `[weather]`.
@@ -372,6 +424,8 @@ public enum NNWWeatherDisplay: String, CaseIterable, Hashable, Codable, Sendable
     case icon = "icon"
     case temperature = "temperature"
     case conditions = "conditions"
+    case sunrise, sunset
+    case autoSun = "auto"
 }
 
 /// Data provider preference for `[weather]`.
@@ -472,10 +526,23 @@ public struct NNWBlock: Equatable, Sendable {
     public var timeFormat: NNWTimeFormat
     public var timePeriod: NNWTimePeriod
     public var timeIsStacked: Bool
+    public var timeIsAnalog: Bool
+    /// `[time]` and `[world-clocks]`: second hand or `:SS`. Omitted in the file means no.
+    public var timeShowsSeconds: Bool = false
+    /// `[time]` analog dial, and world-clock faces. Omitted means `outline`.
+    public var analogFace: NNWAnalogFace = .outline
+    public var dialColor: NonoScriptColor?
+    public var markersColor: NonoScriptColor?
+    public var hourHandColor: NonoScriptColor?
+    public var minuteHandColor: NonoScriptColor?
+    public var secondHandColor: NonoScriptColor?
+    /// `[world-clocks]`: draw dials instead of the text list.
+    public var worldClocksShowFaces: Bool = false
     public var dateFormat: NNWDateFormat
     public var timeZone: String?
     public var worldClockZones: [String]
     public var image: String?
+    public var imagePlayground = false
     public var drawing: String?
     public var shape: NNWShape
     public var itemCount: Int
@@ -491,6 +558,15 @@ public struct NNWBlock: Equatable, Sendable {
     public var batteryDisplay: NNWBatteryDisplay
     public var healthMetric: NNWHealthMetric
     public var healthDisplay: NNWHealthDisplay
+    /// Rows shown by `display: list` (up to 4).
+    public var healthMetrics: [NNWHealthMetric]
+    public var contactAction: NNWContactAction
+    /// `[symbol]`: the SF Symbol's name, such as `star.fill`.
+    public var symbolName: String
+    public var symbolWeight: NNWSymbolWeight
+    public var symbolRendering: NNWSymbolRendering
+    /// `[symbol]` with `palette` rendering: the second color.
+    public var symbolSecondary: NonoScriptColor?
     public var weatherDisplay: NNWWeatherDisplay
     public var weatherProvider: NNWWeatherProvider
     public var temperatureUnit: NNWTemperatureUnit
@@ -503,14 +579,30 @@ public struct NNWBlock: Equatable, Sendable {
     public var musicExplicitBadge: NNWMusicExplicitBadge
     public var musicControls: Bool
     public var musicFormatBadge: Bool
+    public var musicRemote: Bool
     public var musicLyricsButton: Bool
     public var musicSyncBackground: Bool
     public var communityBlockID: String
     public var communityProperties: [String: String]
 
     public static let defaultCommunityBlockID = "dailyQuote"
+    public static let defaultSymbolName = "star.fill"
+    /// Longest symbol name kept; real names are well under this.
+    public static let maxSymbolNameLength = 100
     public static let letterSpacingRange: ClosedRange<Double> = -0.1...0.6
     public static let itemCountRange: ClosedRange<Int> = 1...5
+
+    /// A symbol name as written by Apple (lowercase letters, digits and dots, like `star.fill` or
+    /// `1.circle`), or the default for anything else, so a file can't smuggle other text through it.
+    public static func sanitizedSymbolName(_ raw: String) -> String {
+        let name = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789.")
+        guard !name.isEmpty, name.count <= maxSymbolNameLength,
+              name.allSatisfy(allowed.contains),
+              !name.hasPrefix("."), !name.hasSuffix("."), !name.contains("..")
+        else { return defaultSymbolName }
+        return name
+    }
 
     /// Normalizes a rotation angle into `[-180, 180]` rounded to `0.1` degrees.
     public static func normalizeAngle(_ degrees: Double) -> Double {
@@ -540,6 +632,7 @@ public struct NNWBlock: Equatable, Sendable {
         timeFormat: NNWTimeFormat = .system,
         timePeriod: NNWTimePeriod = .standard,
         timeIsStacked: Bool = false,
+        timeIsAnalog: Bool = false,
         dateFormat: NNWDateFormat = .abbreviated,
         timeZone: String? = nil,
         worldClockZones: [String] = [],
@@ -559,6 +652,12 @@ public struct NNWBlock: Equatable, Sendable {
         batteryDisplay: NNWBatteryDisplay = .compact,
         healthMetric: NNWHealthMetric = .steps,
         healthDisplay: NNWHealthDisplay = .compact,
+        healthMetrics: [NNWHealthMetric] = [],
+        contactAction: NNWContactAction = .message,
+        symbolName: String = defaultSymbolName,
+        symbolWeight: NNWSymbolWeight = .regular,
+        symbolRendering: NNWSymbolRendering = .monochrome,
+        symbolSecondary: NonoScriptColor? = nil,
         weatherDisplay: NNWWeatherDisplay = .compact,
         weatherProvider: NNWWeatherProvider = .default,
         temperatureUnit: NNWTemperatureUnit = .system,
@@ -571,6 +670,7 @@ public struct NNWBlock: Equatable, Sendable {
         musicExplicitBadge: NNWMusicExplicitBadge = .none,
         musicControls: Bool = true,
         musicFormatBadge: Bool = false,
+        musicRemote: Bool = false,
         musicLyricsButton: Bool = true,
         musicSyncBackground: Bool = false,
         communityBlockID: String = defaultCommunityBlockID,
@@ -594,6 +694,7 @@ public struct NNWBlock: Equatable, Sendable {
         self.timeFormat = timeFormat
         self.timePeriod = timePeriod
         self.timeIsStacked = timeIsStacked
+        self.timeIsAnalog = timeIsAnalog
         self.dateFormat = dateFormat
         self.timeZone = timeZone
         self.worldClockZones = worldClockZones
@@ -613,6 +714,12 @@ public struct NNWBlock: Equatable, Sendable {
         self.batteryDisplay = batteryDisplay
         self.healthMetric = healthMetric
         self.healthDisplay = healthDisplay
+        self.healthMetrics = healthMetrics
+        self.contactAction = contactAction
+        self.symbolName = symbolName
+        self.symbolWeight = symbolWeight
+        self.symbolRendering = symbolRendering
+        self.symbolSecondary = symbolSecondary
         self.weatherDisplay = weatherDisplay
         self.weatherProvider = weatherProvider
         self.temperatureUnit = temperatureUnit
@@ -625,6 +732,7 @@ public struct NNWBlock: Equatable, Sendable {
         self.musicExplicitBadge = musicExplicitBadge
         self.musicControls = musicControls
         self.musicFormatBadge = musicFormatBadge
+        self.musicRemote = musicRemote
         self.musicLyricsButton = musicLyricsButton
         self.musicSyncBackground = musicSyncBackground
         self.communityBlockID = communityBlockID

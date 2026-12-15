@@ -152,10 +152,10 @@ image: sunset
 `size`: `small`, `medium`, `large`, `extra-large-landscape`, `extra-large-portrait`, `lock-screen-small`,
 `lock-screen-large`, `watch-circular`, `watch-rectangular`, `watch-corner`, `live-activity`.
 
-`background` style: `solid`, `linear`, `radial`, `angular`, `photo`, `solar`.
+`background` style: `solid`, `linear`, `radial`, `angular`, `photo`, `solar`, `weather`.
 - `solid` takes one color (default `#FFFFFF`).
 - `linear`, `radial`, and `angular` take two colors (defaults `#FFFFFF` and `#007AFF`).
-- `photo` and `solar` take no colors (e.g. `background: photo`, `background: solar`).
+- `photo`, `solar` and `weather` take no colors (e.g. `background: photo`, `background: solar`).
 
 Examples: `background: solid #FFFFFF`, `background: linear #FF2D55 #5856D6`, `background: photo`, `background: solar`.
 
@@ -166,7 +166,7 @@ Examples: `background: solid #FFFFFF`, `background: linear #FF2D55 #5856D6`, `ba
 | `id` | label | none | — | §2.1 |
 | `x` | number 0–100 | `50` | `x` (0–1) | 0 = left, 100 = right, even in right-to-left languages |
 | `y` | number 0–100 | `50` | `y` (0–1) | 0 = top |
-| `size` | number | per kind, below | `fontSize` or `photoSize` | text size 8–96; photo/draw/shape 24–320 |
+| `size` | number | per kind, below | `fontSize` or `photoSize` | text size 8–96; photo/draw/shape/symbol 24–320 |
 | `color` | color | `#000000` | `color` | |
 | `font` | choice or `"system:<name>"` | `standard` | `font` | `standard`, `rounded`, `serif`, `monospaced`, `avenir`, `georgia`, `futura`, `courier`, `handwriting`, or `system:<FontName>` |
 | `rotation` | number −180–180 | `0` | `rotation` | degrees |
@@ -179,8 +179,9 @@ Examples: `background: solid #FFFFFF`, `background: linear #FF2D55 #5856D6`, `ba
 
 `size` default by block kind:
 - `photo`, `draw`, `shape` → `96`
+- `symbol` → `64`
 - `small-calendar` → `10`
-- `calendar`, `reminders`, `battery`, `health`, `music`, `community`, `rss`, `music-suggestions`, `daily-content`, `world-clocks` → `14`
+- `calendar`, `reminders`, `battery`, `health`, `music`, `community`, `rss`, `music-suggestions`, `daily-content`, `world-clocks`, `homekit`, `contact` → `14`
 - everything else (`time`, `date`, `note`, `countdown`, `link`, `app`, `weather`, `variable`, `location`) → `18`
 
 `curve` defaults when the second argument is omitted:
@@ -197,10 +198,10 @@ only write the keys that kind uses.
 
 | Section | JSON `kind` | Keys (besides §3.2) |
 |---|---|---|
-| `[time]` | `time` | `format`, `period`, `stacked`, `zone` |
+| `[time]` | `time` | `format`, `period`, `stacked`, `analog`, `seconds`, `face`, `zone` |
 | `[date]` | `date` | `format`, `zone` |
 | `[note]` | `note` | `text` |
-| `[photo]` | `photo` | `image` |
+| `[photo]` | `photo` | `image`, `image-playground` |
 | `[draw]` | `draw` | `drawing` |
 | `[shape]` | `shape` | `shape` |
 | `[calendar]` | `calendarEvents` | `count` |
@@ -210,15 +211,18 @@ only write the keys that kind uses.
 | `[link]` | `link` | `text`, `url` |
 | `[app]` | `appLauncher` | `app`, `text`, `url`, `show-label` |
 | `[battery]` | `battery` | `device`, `display` |
-| `[health]` | `health` | `metric`, `display` |
+| `[health]` | `health` | `metric`, `display`, `metrics` |
+| `[sun-times]` | `sunTimes` | `display` (compact for both, sunrise or sunset), `provider`, `place` |
 | `[weather]` | `weather` | `display`, `provider`, `unit`, `place` |
-| `[music]` | `music` | `layout`, `artwork`, `artwork-only`, `waveform`, `card`, `explicit`, `controls`, `format-badge`, `lyrics-button`, `sync-background` |
+| `[music]` | `music` | `layout`, `artwork`, `artwork-only`, `waveform`, `card`, `explicit`, `controls`, `format-badge`, `remote`, `lyrics-button`, `sync-background` |
 | `[music-suggestions]` | `musicSuggestions` | `count` |
 | `[rss]` | `rss` | `url`, `count` |
 | `[community]` | `community` | `block`, `prop` (repeatable) |
 | `[variable]` | `variable` | `name`, `text`, `label` |
 | `[daily-content]` | `dailyContent` | `kind` |
-| `[world-clocks]` | `worldClocks` | `zones`, `format`, `period` |
+| `[world-clocks]` | `worldClocks` | `zones`, `format`, `period`, `faces`, `seconds`, `face` |
+| `[contact]` | `contact` | `action` |
+| `[symbol]` | `sfSymbol` | `symbol`, `weight`, `rendering` |
 | `[location]` | `location` | `show-region` |
 
 | Key | Type | Default | JSON | Values |
@@ -226,11 +230,17 @@ only write the keys that kind uses.
 | `text` | text / multi-line | empty | `text` | note content, link label, custom app label, or variable placeholder |
 | `format` (time / world-clocks) | choice | `system` | `timeFormat` | `system`, `12h`, `24h` |
 | `period` (time / world-clocks) | choice | `standard` | `timePeriodFormat` | `standard` (PM), `letter` (P), `none` |
+| `analog` | yes/no | `no` | `timeIsAnalog` | Analog face takes precedence over stacked digits. |
+| `seconds` | yes/no | `no` | `timeShowsSeconds` | Second hand on an analog face, or `:SS` on a digital time. On `[world-clocks]`, the same for every city. |
+| `face` | choice | `outline` | `analogClockStyle` | `outline`, `numbers`, `ticks`, `cardinal`. Used by analog time and by world clocks when `faces: yes`. |
+| `dial-color`, `marker-color`, `hour-color`, `minute-color`, `second-color` | color | automatic | `clockPalette` | Optional analog dial, markings and individual hands on `[time]` and `[world-clocks]`. |
+| `faces` | yes/no | `no` | `worldClocksShowFaces` | `[world-clocks]` only. Dials instead of the text list. |
 | `stacked` | yes/no | `no` | `timeIsStacked` | |
 | `format` (date) | choice | `abbreviated` | `dateFormat` | `abbreviated`, `numeric`, `long`, `weekday`, `complete`, `month-day` |
 | `zone` | text | device zone | `timeZoneIdentifier` | IANA name, e.g. `Europe/Paris` |
 | `zones` | comma-separated text | empty (app default: NY, London, Tokyo) | `worldClockTimeZoneIdentifiers` | up to 4 IANA names, e.g. `America/New_York, Europe/London, Asia/Tokyo` |
 | `image` | asset name | none | `photoName` | |
+| `image-playground` | yes/no | no | Image Playground block | Only for `[photo]`. Older readers display the image as a regular photo. |
 | `drawing` | asset name | none | `drawingName` | |
 | `shape` | choice | `circle` | `shapeType` | `circle`, `square` (JSON `rectangle`), `rounded` (JSON `roundedRectangle`), `capsule`, `star`, `heart` |
 | `count` | number 1–5 | `3` | `itemCount` | |
@@ -244,8 +254,13 @@ only write the keys that kind uses.
 | `show-label` | yes/no | `yes` | `appLauncherShowsLabel` | |
 | `device` | choice | `this-device` | `batteryDevice` | `this-device`, `airpods`, `watch`, `case` |
 | `display` (battery) | choice | `compact` | `batteryDisplayMode` | `compact`, `percent`, `icon` |
-| `metric` | choice | `steps` | `healthMetric` | `steps`, `active-energy`, `distance` |
-| `display` (health) | choice | `compact` | `healthDisplayStyle` | `compact`, `stacked`, `number` |
+| `metric` | choice | `steps` | `healthMetric` | `steps`, `active-energy`, `distance`, `flights`, `exercise`, `stand`, `heart-rate`, `resting-heart-rate`, `sleep`, `water`, `mindful` |
+| `display` (health) | choice | `compact` | `healthDisplayStyle` | `compact`, `stacked`, `number`, `list` |
+| `metrics` | comma-separated choices | empty (app default: steps, active-energy, distance) | `healthListMetrics` | up to 4 `metric` values, shown as rows by `display: list`; unknown values are skipped |
+| `action` (contact) | choice | `message` | `contactAction` | `message`, `call`. The person (name, number, photo) is never written, so shared files don't carry it; the block asks to be set up again after import. |
+| `symbol` | text | `star.fill` | `symbolName` | an SF Symbol name: lowercase letters, digits and dots (`heart.fill`, `1.circle`). Anything else reads as `star.fill`. An app that doesn't have the symbol (an older OS) draws `questionmark.square.dashed` and keeps the name. |
+| `weight` | choice | `regular` | `symbolWeight` | `ultralight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black` |
+| `rendering` | `<mode> [<color>]` | `monochrome` | `symbolRendering` (+ `secondaryColor` for `palette`) | `monochrome`, `hierarchical`, `palette #RRGGBB` (second color; `color` is the first), `multicolor` (the symbol's own colors where it has them) |
 | `display` (weather) | choice | `compact` | `weatherDisplayMode` | `compact`, `detailed`, `icon`, `temperature`, `conditions` |
 | `provider` | choice | `default` | `weatherProviderSelection` | `default`, `weatherkit`, `weather-gov` |
 | `unit` | choice | `system` | `temperatureUnit` | `system`, `f`, `c` |
@@ -258,6 +273,7 @@ only write the keys that kind uses.
 | `explicit` | choice | `none` | `musicExplicitBadge` | `none`, `short`, `full` |
 | `controls` | yes/no | `yes` | `musicShowsPlaybackControls` | |
 | `format-badge` | yes/no | `no` | `musicShowsAudioFormatBadge` | |
+| `remote` | yes/no | `no` | `musicRemote` | Uses the paired player. Pairing credentials stay on the device. |
 | `lyrics-button` | yes/no | `yes` | `musicShowsLyricsButton` | |
 | `sync-background` | yes/no | `no` | `musicSyncsWidgetBackground` | |
 | `block` (community) | text | `dailyQuote` | `communityBlockId` | community block ID |
