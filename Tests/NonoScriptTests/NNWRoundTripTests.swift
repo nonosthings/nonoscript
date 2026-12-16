@@ -4,6 +4,48 @@ import Testing
 
 @Suite("NNW Round-Trip & Spec Compliance")
 struct NNWRoundTripTests {
+    @Test("A grid's size, spacing and filled cells round-trip; bad cells are skipped")
+    func gridRoundTrip() throws {
+        let grid = NNWGrid(columns: 3, rows: 2, spacing: 4, corners: 8, cells: [
+            NNWGridCell(column: 0, row: 0, fill: .color(NonoScriptColor(red: 255, green: 45, blue: 85))),
+            NNWGridCell(column: 2, row: 1, fill: .gradient(.blueAccent, .white)),
+            NNWGridCell(column: 1, row: 0, fill: .photo(asset: "cell1")),
+        ])
+        let text = try NNWWriter.write(NNWDocument(grid: grid))
+        #expect(text.contains("[grid]"))
+        #expect(text.contains("cell: 1 1 color #FF2D55"))
+        #expect(text.contains("cell: 3 2 gradient #007AFF #FFFFFF"))
+        let parsed = try NNWReader.parse(text).document.grid
+        #expect(parsed?.columns == 3)
+        #expect(parsed?.rows == 2)
+        #expect(parsed?.spacing == 4)
+        #expect(parsed?.corners == 8)
+        #expect(Set(parsed?.cells ?? []) == Set(grid.cells))
+        #expect(try NNWReader.parse(try NNWWriter.write(NNWDocument())).document.grid == nil)
+
+        let messy = """
+        nonoscript: 1
+
+        [widget]
+        name: Grid
+
+        [grid]
+        columns: 9
+        rows: 0
+        spacing: 99
+        cell: 1 1 color #000000
+        cell: 1 1 color #FFFFFF
+        cell: 5 1 color #FFFFFF
+        cell: 2 1 sparkles
+        cell: x 1 color #FFFFFF
+        """
+        let lenient = try NNWReader.parse(messy).document.grid
+        #expect(lenient?.columns == 4)
+        #expect(lenient?.rows == 1)
+        #expect(lenient?.spacing == 12)
+        #expect(lenient?.cells == [NNWGridCell(column: 0, row: 0, fill: .color(.white))])
+    }
+
     @Test("Image Playground preserves its editor with or without an image")
     func imagePlaygroundPhotos() throws {
         for asset in [nil, "art"] as [String?] {

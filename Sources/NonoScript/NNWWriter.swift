@@ -55,7 +55,13 @@ public enum NNWWriter {
             output.append(contentsOf: formatWatch(watch))
         }
 
-        // 6. [asset name type]
+        // 6. [grid]
+        if let grid = document.grid {
+            output.append("")
+            output.append(contentsOf: formatGrid(grid))
+        }
+
+        // 7. [asset name type]
         for asset in document.assets {
             output.append("")
             output.append(contentsOf: formatAsset(asset))
@@ -538,6 +544,22 @@ public enum NNWWriter {
         case let .switchWidget(widgetID):
             "switch-widget \(widgetID.uuidString)"
         }
+    }
+
+    private static func formatGrid(_ grid: NNWGrid) -> [String] {
+        var lines = ["[grid]", "columns: \(grid.columns)", "rows: \(grid.rows)"]
+        if grid.spacing != 0 { lines.append("spacing: \(NonoScriptSyntax.formatNumber(grid.spacing))") }
+        if grid.corners != 0 { lines.append("corners: \(NonoScriptSyntax.formatNumber(grid.corners))") }
+        for cell in grid.cells.sorted(by: { ($0.row, $0.column) < ($1.row, $1.column) }) {
+            let fill: String
+            switch cell.fill {
+            case .color(let color): fill = "color \(color.hexString)"
+            case .gradient(let first, let second): fill = "gradient \(first.hexString) \(second.hexString)"
+            case .photo(let asset): fill = "photo \(asset)"
+            }
+            lines.append("cell: \(cell.column + 1) \(cell.row + 1) \(fill)")
+        }
+        return lines
     }
 
     private static func formatLiveActivity(_ liveActivity: NNWLiveActivity) -> [String] {

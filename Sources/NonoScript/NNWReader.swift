@@ -25,6 +25,7 @@ public enum NNWReader {
         var rules: [NNWRule] = []
         var liveActivity: NNWLiveActivity?
         var watch: NNWWatch?
+        var grid: NNWGrid?
         var assets: [NNWAsset] = []
         var unsupportedNames: [String] = []
 
@@ -50,6 +51,9 @@ public enum NNWReader {
 
             case "watch":
                 watch = try parseWatch(section)
+
+            case "grid":
+                grid = try parseGrid(section)
 
             case "asset":
                 if assets.count >= NonoScriptLimits.maxAssetCount {
@@ -85,6 +89,7 @@ public enum NNWReader {
             rules: rules,
             liveActivity: liveActivity,
             watch: watch,
+            grid: grid,
             assets: assets
         )
         return NNWParseResult(
@@ -672,6 +677,51 @@ public enum NNWReader {
         default:
             return fallback
         }
+    }
+
+    /// `columns`, `rows`, `spacing`, `corners`, then one `cell: <column> <row> <fill>` per filled cell (counting
+    /// from 1). Cells outside the grid, repeats (the last wins) and fills this reader doesn't know are skipped.
+    private static func parseGrid(_ section: NonoScriptSection) throws -> NNWGrid {
+        var columns = 2, rows = 2
+        var spacing = 0.0, corners = 0.0
+        var cells: [NNWGridCell] = []
+        for prop in section.properties {
+            switch prop.key {
+            case "columns":
+                if let n = Int(prop.rawValue) { columns = n }
+            case "rows":
+                if let n = Int(prop.rawValue) { rows = n }
+            case "spacing":
+                if let n = Double(prop.rawValue), n.isFinite { spacing = n }
+            case "corners":
+                if let n = Double(prop.rawValue), n.isFinite { corners = n }
+            case "cell":
+                let tokens = try NonoScriptSyntax.tokenizeValue(prop.rawValue, line: prop.line).map(\.text)
+                guard tokens.count >= 3, let column = Int(tokens[0]), let row = Int(tokens[1]) else { continue }
+                let fill: NNWGridFill?
+                switch tokens[2].lowercased() {
+                case "color":
+                    fill = .color(tokens.count >= 4 ? (NonoScriptColor(hex: tokens[3]) ?? .blueAccent) : .blueAccent)
+                case "gradient":
+                    fill = .gradient(
+                        tokens.count >= 4 ? (NonoScriptColor(hex: tokens[3]) ?? .blueAccent) : .blueAccent,
+                        tokens.count >= 5 ? (NonoScriptColor(hex: tokens[4]) ?? .white) : .white
+                    )
+                case "photo":
+                    fill = tokens.count >= 4 && !tokens[3].isEmpty ? .photo(asset: tokens[3]) : nil
+                default:
+                    fill = nil
+                }
+                guard let fill else { continue }
+                cells.removeAll { $0.column == column - 1 && $0.row == row - 1 }
+                cells.append(NNWGridCell(column: column - 1, row: row - 1, fill: fill))
+            default:
+                break
+            }
+        }
+        var grid = NNWGrid(columns: columns, rows: rows, spacing: spacing, corners: corners)
+        grid.cells = cells.filter { $0.column >= 0 && $0.column < grid.columns && $0.row >= 0 && $0.row < grid.rows }
+        return grid
     }
 
     private static func parseWatch(_ section: NonoScriptSection) throws -> NNWWatch {

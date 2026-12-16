@@ -9,6 +9,8 @@ public struct NNWDocument: Equatable, Sendable {
     public var rules: [NNWRule]
     public var liveActivity: NNWLiveActivity?
     public var watch: NNWWatch?
+    /// Rows and columns with their own cell fills (`[grid]`); nil when the widget has none.
+    public var grid: NNWGrid?
     public var assets: [NNWAsset]
 
     public init(
@@ -17,6 +19,7 @@ public struct NNWDocument: Equatable, Sendable {
         rules: [NNWRule] = [],
         liveActivity: NNWLiveActivity? = nil,
         watch: NNWWatch? = nil,
+        grid: NNWGrid? = nil,
         assets: [NNWAsset] = []
     ) {
         self.widget = widget
@@ -24,6 +27,7 @@ public struct NNWDocument: Equatable, Sendable {
         self.rules = rules
         self.liveActivity = liveActivity
         self.watch = watch
+        self.grid = grid
         self.assets = assets
     }
 }
@@ -938,5 +942,50 @@ public struct NNWAsset: Equatable, Hashable, Sendable {
         self.name = name
         self.type = type
         self.data = data
+    }
+}
+
+// MARK: - Grid Section
+
+/// One cell's own background in `[grid]`.
+public enum NNWGridFill: Equatable, Hashable, Sendable {
+    case color(NonoScriptColor)
+    case gradient(NonoScriptColor, NonoScriptColor)
+    /// An `[asset name image]` section's name.
+    case photo(asset: String)
+}
+
+/// A filled cell. `column` and `row` count from 0 here and from 1 in the file.
+public struct NNWGridCell: Equatable, Hashable, Sendable {
+    public var column: Int
+    public var row: Int
+    public var fill: NNWGridFill
+
+    public init(column: Int, row: Int, fill: NNWGridFill) {
+        self.column = column
+        self.row = row
+        self.fill = fill
+    }
+}
+
+/// Rows and columns on the widget's background (`[grid]`).
+public struct NNWGrid: Equatable, Hashable, Sendable {
+    public static let countRange = 1...4
+    public static let spacingRange = 0.0...12.0
+    public static let cornerRange = 0.0...16.0
+
+    public var columns: Int
+    public var rows: Int
+    /// Points at the widget's own size.
+    public var spacing: Double
+    public var corners: Double
+    public var cells: [NNWGridCell]
+
+    public init(columns: Int = 2, rows: Int = 2, spacing: Double = 0, corners: Double = 0, cells: [NNWGridCell] = []) {
+        self.columns = min(max(columns, Self.countRange.lowerBound), Self.countRange.upperBound)
+        self.rows = min(max(rows, Self.countRange.lowerBound), Self.countRange.upperBound)
+        self.spacing = min(max(spacing, Self.spacingRange.lowerBound), Self.spacingRange.upperBound)
+        self.corners = min(max(corners, Self.cornerRange.lowerBound), Self.cornerRange.upperBound)
+        self.cells = cells
     }
 }

@@ -107,7 +107,8 @@ Sections, in this order:
 3. `[rule]` sections (§3.4), optional.
 4. `[live-activity]` (§3.5), only for Live Activity widgets.
 5. `[watch]` (§3.6), only for Apple Watch widgets.
-6. `[asset name type]` sections (§2.2), last.
+6. `[grid]` (§3.7), optional.
+7. `[asset name type]` sections (§2.2), last.
 
 ### 2.1 Block labels
 
@@ -348,6 +349,34 @@ Item forms (color defaults to `#FFFFFF` when omitted):
 | `source-span` | `minute` | `watchSource.timeSpan` | `minute`, `hour` |
 | `hide-source` | none (layout default) | `watchSource.hidesSourceBlock` | `yes`, `no` |
 | `slots` | none | `watchCornerSlots` / `watchCircularSlots` | `yes`, `no` |
+
+### 3.7 `[grid]`
+
+Rows and columns on the widget's background, with fills for single cells, drawn behind the blocks. Blocks stay
+freely placed. Sizes without their own background (Lock Screen, watch faces) ignore it.
+
+```
+[grid]
+columns: 3
+rows: 2
+spacing: 4
+corners: 8
+cell: 1 1 color #FF2D55
+cell: 3 2 gradient #FF2D55 #5856D6
+cell: 2 1 photo cell1
+```
+
+| Key | Default | JSON | Notes |
+|---|---|---|---|
+| `columns` | `2` | `layoutGrid.columns` | 1–4, clamped |
+| `rows` | `2` | `layoutGrid.rows` | 1–4, clamped |
+| `spacing` | `0` | `layoutGrid.spacing` | Points at the widget's own size, between cells and around them; 0–12 |
+| `corners` | `0` | `layoutGrid.cornerRadius` | Each cell's corner radius in points; 0–16 |
+| `cell` | none | `layoutGrid.fills[]` | Repeatable: `<column> <row> <fill>`, counting from 1 at the top left |
+
+Fills: `color <color>` (default `#007AFF`), `gradient <color> <color2>` (defaults `#007AFF` `#FFFFFF`, top left to
+bottom right), `photo <asset name>` (an `[asset name image]` section). A reader skips cells outside the grid, fills it
+doesn't know and malformed lines; when a cell repeats, the last line wins.
 
 ---
 
