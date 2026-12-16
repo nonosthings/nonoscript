@@ -152,6 +152,8 @@ struct NNWRoundTripTests {
                 block.symbolWeight = .bold
                 block.symbolRendering = .palette
                 block.symbolSecondary = NonoScriptColor(red: 255, green: 45, blue: 85)
+            case .moon:
+                block.moonDisplay = .illumination
             }
 
             blocks.append(block)
@@ -325,6 +327,16 @@ struct NNWRoundTripTests {
                 #expect(parsed.blocks[0].batteryDevice == device)
                 #expect(parsed.blocks[0].batteryDisplay == display)
             }
+        }
+        for display in NNWMoonDisplay.allCases {
+            var block = NNWBlock(kind: .moon)
+            block.moonDisplay = display
+            let text = try NNWWriter.write(NNWDocument(blocks: [block]))
+            #expect(text.contains("[moon]"))
+            let parsed = try NNWReader.parse(text).document
+            #expect(parsed.blocks[0].kind == .moon)
+            #expect(parsed.blocks[0].moonDisplay == display)
+            #expect(parsed.blocks[0].size == 18)
         }
         for metric in NNWHealthMetric.allCases {
             for display in NNWHealthDisplay.allCases {

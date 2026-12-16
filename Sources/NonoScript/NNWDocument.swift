@@ -131,7 +131,7 @@ public struct NNWShuffle: Equatable, Hashable, Sendable {
 
 // MARK: - Block Section
 
-/// All 26 block kinds defined by NonoScript v1.
+/// All 28 block kinds defined by NonoScript v1.
 public enum NNWBlockKind: String, CaseIterable, Hashable, Codable, Sendable {
     case time = "time"
     case date = "date"
@@ -162,6 +162,8 @@ public enum NNWBlockKind: String, CaseIterable, Hashable, Codable, Sendable {
     case contact = "contact"
     /// One SF Symbol, drawn at `size` points (24–320) in `color`.
     case symbol = "symbol"
+    /// Today's Moon phase, computed by the reader from the date (no location or weather source).
+    case moon = "moon"
 
     /// Whether this block uses `photoSize` (`24...320`) rather than `fontSize` (`8...96`).
     public var usesGraphicSize: Bool {
@@ -188,7 +190,7 @@ public enum NNWBlockKind: String, CaseIterable, Hashable, Codable, Sendable {
         case .calendar, .reminders, .battery, .health, .music, .community, .rss,
              .musicSuggestions, .dailyContent, .worldClocks, .homeKit, .contact:
             14
-        case .time, .date, .note, .countdown, .link, .app, .weather, .sunTimes, .variable, .location:
+        case .time, .date, .note, .countdown, .link, .app, .weather, .sunTimes, .moon, .variable, .location:
             18
         }
     }
@@ -365,6 +367,14 @@ public enum NNWBatteryDisplay: String, CaseIterable, Hashable, Codable, Sendable
     case compact = "compact"
     case percent = "percent"
     case icon = "icon"
+}
+
+/// What a `[moon]` block shows: icon and phase name, icon only, name only, or icon and illuminated percent.
+public enum NNWMoonDisplay: String, CaseIterable, Hashable, Codable, Sendable {
+    case compact = "compact"
+    case icon = "icon"
+    case name = "name"
+    case illumination = "illumination"
 }
 
 /// Metric type for `[health]`.
@@ -556,6 +566,7 @@ public struct NNWBlock: Equatable, Sendable {
     public var appShowsLabel: Bool
     public var batteryDevice: NNWBatteryDevice
     public var batteryDisplay: NNWBatteryDisplay
+    public var moonDisplay: NNWMoonDisplay
     public var healthMetric: NNWHealthMetric
     public var healthDisplay: NNWHealthDisplay
     /// Rows shown by `display: list` (up to 4).
@@ -650,6 +661,7 @@ public struct NNWBlock: Equatable, Sendable {
         appShowsLabel: Bool = true,
         batteryDevice: NNWBatteryDevice = .thisDevice,
         batteryDisplay: NNWBatteryDisplay = .compact,
+        moonDisplay: NNWMoonDisplay = .compact,
         healthMetric: NNWHealthMetric = .steps,
         healthDisplay: NNWHealthDisplay = .compact,
         healthMetrics: [NNWHealthMetric] = [],
@@ -712,6 +724,7 @@ public struct NNWBlock: Equatable, Sendable {
         self.appShowsLabel = appShowsLabel
         self.batteryDevice = batteryDevice
         self.batteryDisplay = batteryDisplay
+        self.moonDisplay = moonDisplay
         self.healthMetric = healthMetric
         self.healthDisplay = healthDisplay
         self.healthMetrics = healthMetrics

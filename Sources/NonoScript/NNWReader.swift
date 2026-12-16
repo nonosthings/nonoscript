@@ -337,6 +337,8 @@ public enum NNWReader {
                 switch kind {
                 case .battery:
                     block.batteryDisplay = NNWBatteryDisplay(rawValue: val) ?? .compact
+                case .moon:
+                    block.moonDisplay = NNWMoonDisplay(rawValue: val) ?? .compact
                 case .health:
                     block.healthDisplay = NNWHealthDisplay(rawValue: val) ?? .compact
                 case .weather, .sunTimes:

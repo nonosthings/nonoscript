@@ -223,6 +223,7 @@ only write the keys that kind uses.
 | `[world-clocks]` | `worldClocks` | `zones`, `format`, `period`, `faces`, `seconds`, `face` |
 | `[contact]` | `contact` | `action` |
 | `[symbol]` | `sfSymbol` | `symbol`, `weight`, `rendering` |
+| `[moon]` | `moonPhase` | `display` (compact for icon and phase name, icon, name, or illumination for icon and lit percent). The reader computes the phase from the current date. |
 | `[location]` | `location` | `show-region` |
 
 | Key | Type | Default | JSON | Values |

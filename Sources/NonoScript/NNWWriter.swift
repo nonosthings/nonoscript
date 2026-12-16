@@ -292,6 +292,11 @@ public enum NNWWriter {
                 lines.append("display: \(block.batteryDisplay.rawValue)")
             }
 
+        case .moon:
+            if block.moonDisplay != .compact {
+                lines.append("display: \(block.moonDisplay.rawValue)")
+            }
+
         case .health:
             if block.healthMetric != .steps {
                 lines.append("metric: \(block.healthMetric.rawValue)")
