@@ -222,6 +222,7 @@ only write the keys that kind uses.
 | `[variable]` | `variable` | `name`, `text`, `label` |
 | `[daily-content]` | `dailyContent` | `kind` |
 | `[world-clocks]` | `worldClocks` | `zones`, `format`, `period`, `faces`, `seconds`, `face` |
+| `[homekit]` | `homeKit` | — (the accessory is never written, so the block asks to be set up again after import) |
 | `[contact]` | `contact` | `action` |
 | `[symbol]` | `sfSymbol` | `symbol`, `weight`, `rendering` |
 | `[moon]` | `moonPhase` | `display` (compact for icon and phase name, icon, name, or illumination for icon and lit percent). The reader computes the phase from the current date. |
